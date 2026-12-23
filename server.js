@@ -99,6 +99,9 @@ const allowedTables = {
   customers: ["name", "email", "phone"]
 };
 app.get("/api/admin/:table", adminOnly, (req, res) => {
+  if (req.params.table === "bookings") {
+    return res.json(db.prepare("SELECT b.*, s.name AS service_name, p.name AS professional_name FROM bookings b LEFT JOIN services s ON s.id=b.service_id LEFT JOIN professionals p ON p.id=b.professional_id ORDER BY b.date DESC, b.time DESC").all());
+  }
   const fields = allowedTables[req.params.table];
   if (!fields) return res.status(404).json({ error: "Recurso no encontrado." });
   res.json(db.prepare("SELECT * FROM " + req.params.table + " ORDER BY id DESC").all());
@@ -114,8 +117,16 @@ app.post("/api/admin/:table", adminOnly, (req, res) => {
   res.status(201).json({ id: result.lastInsertRowid });
 });
 app.patch("/api/admin/:table/:id", adminOnly, (req, res) => {
-  const fields = allowedTables[req.params.table], recordId = id(req.params.id);
-  if (!fields || !recordId) return res.status(400).json({ error: "Solicitud no válida." });
+  const recordId = id(req.params.id);
+  if (!recordId) return res.status(400).json({ error: "Solicitud no válida." });
+  if (req.params.table === "bookings") {
+    const status = clean(req.body?.status, 30);
+    if (!["pending", "confirmed", "cancelled", "completed"].includes(status)) return res.status(400).json({ error: "Estado no válido." });
+    const result = db.prepare("UPDATE bookings SET status=? WHERE id=?").run(status, recordId);
+    return res.json({ updated: result.changes === 1 });
+  }
+  const fields = allowedTables[req.params.table];
+  if (!fields) return res.status(400).json({ error: "Solicitud no válida." });
   const data = {};
   for (const field of fields) if (req.body?.[field] !== undefined) data[field] = req.body[field];
   const cols = Object.keys(data);
