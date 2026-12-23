@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11110f"><meta name="description" content="BLACK BLADE — barbería, manicura y belleza.">
+<title>BLACK BLADE | Grooming & Beauty</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="#inicio">BLACK <span>BLADE</span></a><nav><a href="#servicios">Servicios</a><a href="#equipo">Equipo</a><a href="#tienda">Productos</a><a href="#contacto">Contacto</a></nav><a class="button small" href="#reservar">Reservar</a></header>
+<main>
+<section class="hero" id="inicio"><div class="hero-copy"><p class="eyebrow">GROOMING · NAILS · BEAUTY</p><h1 id="hero-title">Tu estilo.<br><em>Tu presencia.</em></h1><p id="hero-text">Barbería, uñas y belleza en un solo espacio.</p><a class="button" href="#reservar">RESERVA TU CITA <span>↗</span></a></div><div class="hero-art"><div class="hero-frame"><span>BB</span><small>DETAIL IS EVERYTHING</small></div></div><div class="hero-foot"><span>EST. BLACK BLADE</span><span>01 — 03</span></div></section>
+<section class="section" id="servicios"><div class="section-head"><div><p class="eyebrow">LO QUE HACEMOS</p><h2>Servicios <em>seleccionados.</em></h2></div><p>Atención al detalle en cada visita.</p></div><div id="services" class="service-grid"></div></section>
+<section class="section team-section" id="equipo"><div class="section-head"><div><p class="eyebrow">NUESTRO EQUIPO</p><h2>Manos expertas.<br><em>Resultados precisos.</em></h2></div></div><div id="professionals" class="team-grid"></div></section>
+<section class="section" id="tienda"><div class="section-head"><div><p class="eyebrow">SELECCIÓN BLACK BLADE</p><h2>Productos <em>de cuidado.</em></h2></div><p>Explora nuestra selección.</p></div><div id="products" class="product-grid"></div></section>
+<section class="booking section" id="reservar"><div><p class="eyebrow">TU PRÓXIMA VISITA</p><h2>Reserva tu <em>momento.</em></h2><p>Elige el servicio, profesional y horario que prefieras.</p></div><form id="booking-form"><label>Nombre<input name="customer_name" required maxlength="100"></label><label>Correo electrónico<input name="email" type="email"></label><label>Teléfono<input name="phone" maxlength="40"></label><label>Servicio<select name="service_id" id="booking-service" required></select></label><label>Profesional<select name="professional_id" id="booking-professional" required></select></label><label>Fecha<input name="date" type="date" required></label><label>Hora<input name="time" type="time" required></label><button class="button" type="submit">SOLICITAR RESERVA ↗</button><p class="form-note" id="booking-message" aria-live="polite"></p></form></section>
+<section class="section contact" id="contacto"><p class="eyebrow">ENCUÉNTRANOS</p><h2>Nos vemos <em>pronto.</em></h2><div id="contact-details"></div></section>
+</main><footer><a class="brand" href="#inicio">BLACK <span>BLADE</span></a><span>© <span id="year"></span> BLACK BLADE. ALL RIGHTS RESERVED.</span><a href="/admin">ADMIN</a></footer>
+<script src="/app.js" defer></script>
+</body></html>
