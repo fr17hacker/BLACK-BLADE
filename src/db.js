@@ -20,6 +20,25 @@ CREATE TABLE IF NOT EXISTS gallery (id INTEGER PRIMARY KEY, image_url TEXT NOT N
 CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY, customer_name TEXT NOT NULL, rating INTEGER NOT NULL DEFAULT 5, body TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1);
 `);
 
+const bookingSchema = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='bookings'").get()?.sql || "";
+if (bookingSchema.includes("UNIQUE(professional_id,date,time)")) {
+  db.transaction(() => {
+    db.exec(`
+      CREATE TABLE bookings_migrated (
+        id INTEGER PRIMARY KEY, customer_name TEXT NOT NULL, email TEXT DEFAULT '', phone TEXT DEFAULT '',
+        service_id INTEGER REFERENCES services(id), professional_id INTEGER REFERENCES professionals(id),
+        date TEXT NOT NULL, time TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+      INSERT INTO bookings_migrated(id,customer_name,email,phone,service_id,professional_id,date,time,status,created_at)
+      SELECT id,customer_name,email,phone,service_id,professional_id,date,time,status,created_at FROM bookings;
+      DROP TABLE bookings;
+      ALTER TABLE bookings_migrated RENAME TO bookings;
+    `);
+  })();
+}
+db.exec("CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings(date,time)");
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_active_slot ON bookings(professional_id,date,time) WHERE status IN ('pending','confirmed')");
+
 export function seed() {
   const settings = {
     business_name: "BLACK BLADE", tagline: "Grooming & Beauty Studio", currency: "USD",
