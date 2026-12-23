@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11110f"><title>Administración | BLACK BLADE</title>
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body class="admin-body">
+<header class="topbar admin-topbar"><a class="brand" href="/">BLACK <span>BLADE</span></a><span class="admin-label">PANEL DE ADMINISTRACIÓN</span><button id="logout" class="button small" hidden>CERRAR SESIÓN</button></header>
+<main class="admin-wrap">
+<section id="login-view" class="login-panel">
+<p class="eyebrow">ACCESO RESTRINGIDO</p><h1>Administración <em>BLACK BLADE</em></h1>
+<form id="login-form"><label>Usuario<input name="username" autocomplete="username" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label><button class="button" type="submit">INICIAR SESIÓN ↗</button><p id="login-message" class="notice" aria-live="polite"></p></form>
+</section>
+<section id="dashboard-view" hidden>
+<div class="admin-heading"><div><p class="eyebrow">CENTRO DE CONTROL</p><h1>Panel <em>general.</em></h1></div><a class="button small" href="/" target="_blank" rel="noopener">VER SITIO ↗</a></div>
+<div id="stats" class="stats-grid"></div>
+<div class="admin-tabs" role="tablist">
+<button class="tab active" data-tab="bookings">Reservas</button><button class="tab" data-tab="services">Servicios</button><button class="tab" data-tab="categories">Categorías</button><button class="tab" data-tab="professionals">Profesionales</button><button class="tab" data-tab="products">Productos</button><button class="tab" data-tab="gallery">Galería</button><button class="tab" data-tab="reviews">Testimonios</button><button class="tab" data-tab="customers">Clientes</button><button class="tab" data-tab="settings">Configuración</button>
+</div>
+<div class="admin-content">
+<div id="panel-bookings" class="panel"></div>
+<div id="panel-services" class="panel" hidden></div>
+<div id="panel-categories" class="panel" hidden></div>
+<div id="panel-professionals" class="panel" hidden></div>
+<div id="panel-products" class="panel" hidden></div>
+<div id="panel-gallery" class="panel" hidden></div>
+<div id="panel-reviews" class="panel" hidden></div>
+<div id="panel-customers" class="panel" hidden></div>
+<div id="panel-settings" class="panel" hidden></div>
+<p id="admin-message" class="notice" aria-live="polite"></p>
+</div>
+</section>
+</main>
+<script src="/admin/admin.js" defer></script>
+</body></html>
