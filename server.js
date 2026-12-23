@@ -57,7 +57,7 @@ function purgeExpiredBookings() {
   if (result.changes) console.log("Automatically removed " + result.changes + " expired booking(s).");
 }
 purgeExpiredBookings();
-const cleanupTimer = setInterval(purgeExpiredBookings, 60 * 1000);
+const cleanupTimer = setInterval(purgeExpiredBookings, 15 * 1000);
 cleanupTimer.unref();
 
 app.get("/api/public", (req, res) => {
