@@ -39,6 +39,27 @@ const id = v => Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null;
 
 seed();
 
+const BUSINESS_TIME_ZONE = process.env.BUSINESS_TIME_ZONE || "America/Port-au-Prince";
+function businessClock() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date()).reduce((o, p) => (o[p.type] = p.value, o), {});
+  const shifted = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute) - 30));
+  return {
+    date: shifted.toISOString().slice(0, 10),
+    time: shifted.toISOString().slice(11, 16)
+  };
+}
+function purgeExpiredBookings() {
+  const cutoff = businessClock();
+  const result = db.prepare("DELETE FROM bookings WHERE date < ? OR (date = ? AND time <= ?)").run(cutoff.date, cutoff.date, cutoff.time);
+  if (result.changes) console.log("Automatically removed " + result.changes + " expired booking(s).");
+}
+purgeExpiredBookings();
+const cleanupTimer = setInterval(purgeExpiredBookings, 60 * 1000);
+cleanupTimer.unref();
+
 app.get("/api/public", (req, res) => {
   const settings = db.prepare("SELECT key, value FROM settings").all().reduce((o, x) => (o[x.key] = x.value, o), {});
   res.json({
@@ -120,10 +141,22 @@ app.patch("/api/admin/:table/:id", adminOnly, (req, res) => {
   const recordId = id(req.params.id);
   if (!recordId) return res.status(400).json({ error: "Solicitud no válida." });
   if (req.params.table === "bookings") {
-    const status = clean(req.body?.status, 30);
-    if (!["pending", "confirmed", "cancelled", "completed"].includes(status)) return res.status(400).json({ error: "Estado no válido." });
-    const result = db.prepare("UPDATE bookings SET status=? WHERE id=?").run(status, recordId);
-    return res.json({ updated: result.changes === 1 });
+    const current = db.prepare("SELECT * FROM bookings WHERE id=?").get(recordId);
+    if (!current) return res.status(404).json({ error: "Reserva no encontrada." });
+    const status = req.body?.status === undefined ? current.status : clean(req.body.status, 30);
+    const date = req.body?.date === undefined ? current.date : clean(req.body.date, 10);
+    const time = req.body?.time === undefined ? current.time : clean(req.body.time, 5);
+    if (!["pending", "confirmed", "cancelled", "completed"].includes(status) ||
+        !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !/^\\d{2}:\\d{2}$/.test(time)) {
+      return res.status(400).json({ error: "Estado, fecha u hora no válidos." });
+    }
+    try {
+      const result = db.prepare("UPDATE bookings SET status=?, date=?, time=? WHERE id=?").run(status, date, time, recordId);
+      return res.json({ updated: result.changes === 1 });
+    } catch (e) {
+      if (String(e.code).startsWith("SQLITE_CONSTRAINT")) return res.status(409).json({ error: "Ese horario ya está ocupado." });
+      throw e;
+    }
   }
   const fields = allowedTables[req.params.table];
   if (!fields) return res.status(400).json({ error: "Solicitud no válida." });
