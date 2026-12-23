@@ -150,11 +150,32 @@ app.patch("/api/admin/:table/:id", adminOnly, (req, res) => {
         !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
       return res.status(400).json({ error: "Estado, fecha u hora no válidos." });
     }
+    const validDate = new Date(date + "T00:00:00Z");
+    const hour = Number(time.slice(0, 2)), minute = Number(time.slice(3, 5));
+    if (Number.isNaN(validDate.getTime()) || validDate.toISOString().slice(0, 10) !== date || hour > 23 || minute > 59) return res.status(400).json({ error: "La fecha u hora no son válidas." });
+    if (status !== "cancelled" && status !== "completed") {
+      const nowParts = new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).reduce((o,p)=>(o[p.type]=p.value,o),{});
+      const nowDate = nowParts.year + "-" + nowParts.month + "-" + nowParts.day;
+      if (date < nowDate || (date === nowDate && hour * 60 + minute <= Number(nowParts.hour) * 60 + Number(nowParts.minute))) return res.status(400).json({ error: "La reserva debe tener una fecha y hora futuras." });
+    }
     try {
-      const result = db.prepare("UPDATE bookings SET status=?, date=?, time=? WHERE id=?").run(status, date, time, recordId);
+      const updateBooking = db.transaction(() => {
+        const currentService = db.prepare("SELECT duration_minutes FROM services WHERE id=?").get(current.service_id);
+        const duration = Math.max(1, Number(currentService?.duration_minutes) || 30);
+        if (status === "pending" || status === "confirmed") {
+          const existing = db.prepare("SELECT b.time, COALESCE(s.duration_minutes,30) AS duration FROM bookings b LEFT JOIN services s ON s.id=b.service_id WHERE b.professional_id=? AND b.date=? AND b.id<>? AND b.status IN ('pending','confirmed')").all(current.professional_id, date, recordId);
+          const requestedStart = hour * 60 + minute, requestedEnd = requestedStart + duration;
+          if (existing.some(item => {
+            const startMinute = Number(item.time.slice(0,2)) * 60 + Number(item.time.slice(3,5));
+            return requestedStart < startMinute + item.duration && startMinute < requestedEnd;
+          })) throw new Error("BOOKING_TIME_CONFLICT");
+        }
+        return db.prepare("UPDATE bookings SET status=?, date=?, time=? WHERE id=?").run(status, date, time, recordId);
+      });
+      const result = updateBooking.immediate();
       return res.json({ updated: result.changes === 1 });
     } catch (e) {
-      if (String(e.code).startsWith("SQLITE_CONSTRAINT")) return res.status(409).json({ error: "Ese horario ya está ocupado." });
+      if (e.message === "BOOKING_TIME_CONFLICT" || String(e.code || "").startsWith("SQLITE_CONSTRAINT")) return res.status(409).json({ error: "Ese horario se cruza con otra reserva." });
       throw e;
     }
   }
