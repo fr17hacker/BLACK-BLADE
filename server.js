@@ -69,6 +69,18 @@ app.post("/api/login", loginLimiter, async (req, res) => {
 app.post("/api/logout", (req, res) => req.session.destroy(() => res.clearCookie("blackblade.sid").json({ ok: true })));
 app.get("/api/admin/session", (req, res) => res.json({ authenticated: !!req.session?.admin }));
 
+app.put("/api/admin/settings", adminOnly, (req, res) => {
+  const allowed = ["business_name", "tagline", "hero_title", "hero_text", "address", "phone", "email", "opening_hours", "currency"];
+  const update = db.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
+  const transaction = db.transaction(() => {
+    for (const key of allowed) {
+      if (req.body?.[key] !== undefined) update.run(key, clean(req.body[key], 500));
+    }
+  });
+  transaction();
+  res.json({ saved: true });
+});
+
 app.get("/api/admin/overview", adminOnly, (req, res) => {
   const count = table => db.prepare("SELECT COUNT(*) AS n FROM " + table).get().n;
   res.json({
