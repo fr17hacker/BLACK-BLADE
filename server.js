@@ -1,0 +1,149 @@
+import express from "express";
+import helmet from "helmet";
+import session from "express-session";
+import SQLiteStoreFactory from "connect-sqlite3";
+import rateLimit from "express-rate-limit";
+import bcrypt from "bcryptjs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { db, seed } from "./src/db.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const app = express();
+const SQLiteStore = SQLiteStoreFactory(session);
+const PORT = Number(process.env.PORT || 3000);
+const production = process.env.NODE_ENV === "production";
+
+if (!process.env.SESSION_SECRET || !process.env.ADMIN_PASSWORD_HASH) {
+  console.warn("Configure SESSION_SECRET and ADMIN_PASSWORD_HASH before exposing this server publicly.");
+}
+if (production) app.set("trust proxy", 1);
+
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(express.json({ limit: "200kb" }));
+app.use(express.urlencoded({ extended: false, limit: "20kb" }));
+app.use(session({
+  name: "blackblade.sid",
+  secret: process.env.SESSION_SECRET || "local-development-secret-change-this",
+  resave: false,
+  saveUninitialized: false,
+  store: new SQLiteStore({ db: "sessions.sqlite", dir: process.env.DATA_DIR || "./data" }),
+  cookie: { httpOnly: true, sameSite: "lax", secure: production, maxAge: 8 * 60 * 60 * 1000 }
+}));
+
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false });
+const bookingLimiter = rateLimit({ windowMs: 60 * 1000, limit: 12, standardHeaders: "draft-7", legacyHeaders: false });
+const adminOnly = (req, res, next) => req.session?.admin ? next() : res.status(401).json({ error: "Se requiere iniciar sesión." });
+const clean = (v, max = 180) => typeof v === "string" ? v.trim().slice(0, max) : "";
+const id = v => Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null;
+
+seed();
+
+app.get("/api/public", (req, res) => {
+  const settings = db.prepare("SELECT key, value FROM settings").all().reduce((o, x) => (o[x.key] = x.value, o), {});
+  res.json({
+    settings,
+    categories: db.prepare("SELECT * FROM categories ORDER BY sort_order, id").all(),
+    services: db.prepare("SELECT * FROM services ORDER BY category_id, name").all(),
+    professionals: db.prepare("SELECT * FROM professionals ORDER BY name").all(),
+    products: db.prepare("SELECT * FROM products ORDER BY name").all(),
+    gallery: db.prepare("SELECT * FROM gallery ORDER BY id DESC").all(),
+    reviews: db.prepare("SELECT * FROM reviews WHERE active = 1 ORDER BY id DESC").all()
+  });
+});
+
+app.post("/api/login", loginLimiter, async (req, res) => {
+  const username = clean(req.body?.username, 80);
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  const expectedUser = process.env.ADMIN_USERNAME || "admin";
+  const hash = process.env.ADMIN_PASSWORD_HASH || "";
+  if (!hash || username !== expectedUser || !(await bcrypt.compare(password, hash))) {
+    return res.status(401).json({ error: "Credenciales incorrectas." });
+  }
+  req.session.regenerate(err => {
+    if (err) return res.status(500).json({ error: "No se pudo iniciar sesión." });
+    req.session.admin = true;
+    res.json({ ok: true });
+  });
+});
+app.post("/api/logout", (req, res) => req.session.destroy(() => res.clearCookie("blackblade.sid").json({ ok: true })));
+app.get("/api/admin/session", (req, res) => res.json({ authenticated: !!req.session?.admin }));
+
+app.get("/api/admin/overview", adminOnly, (req, res) => {
+  const count = table => db.prepare("SELECT COUNT(*) AS n FROM " + table).get().n;
+  res.json({
+    bookings: count("bookings"), pending: db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE status = 'pending'").get().n,
+    services: count("services"), professionals: count("professionals"), products: count("products"), customers: count("customers")
+  });
+});
+
+const allowedTables = {
+  categories: ["name", "description", "active", "sort_order"],
+  services: ["category_id", "name", "description", "price", "duration_minutes", "image_url", "active"],
+  professionals: ["name", "bio", "photo_url", "specialties", "schedule_json", "active"],
+  products: ["name", "description", "price", "stock", "image_url", "active"],
+  gallery: ["image_url", "caption", "active"],
+  reviews: ["customer_name", "rating", "body", "active"],
+  customers: ["name", "email", "phone"]
+};
+app.get("/api/admin/:table", adminOnly, (req, res) => {
+  const fields = allowedTables[req.params.table];
+  if (!fields) return res.status(404).json({ error: "Recurso no encontrado." });
+  res.json(db.prepare("SELECT * FROM " + req.params.table + " ORDER BY id DESC").all());
+});
+app.post("/api/admin/:table", adminOnly, (req, res) => {
+  const fields = allowedTables[req.params.table];
+  if (!fields) return res.status(404).json({ error: "Recurso no encontrado." });
+  const data = {};
+  for (const field of fields) if (req.body?.[field] !== undefined) data[field] = req.body[field];
+  if (!Object.keys(data).length) return res.status(400).json({ error: "No hay datos para guardar." });
+  const cols = Object.keys(data);
+  const result = db.prepare("INSERT INTO " + req.params.table + " (" + cols.join(",") + ") VALUES (" + cols.map(() => "?").join(",") + ")").run(...cols.map(k => data[k]));
+  res.status(201).json({ id: result.lastInsertRowid });
+});
+app.patch("/api/admin/:table/:id", adminOnly, (req, res) => {
+  const fields = allowedTables[req.params.table], recordId = id(req.params.id);
+  if (!fields || !recordId) return res.status(400).json({ error: "Solicitud no válida." });
+  const data = {};
+  for (const field of fields) if (req.body?.[field] !== undefined) data[field] = req.body[field];
+  const cols = Object.keys(data);
+  if (!cols.length) return res.status(400).json({ error: "No hay cambios." });
+  const result = db.prepare("UPDATE " + req.params.table + " SET " + cols.map(k => k + " = ?").join(",") + " WHERE id = ?").run(...cols.map(k => data[k]), recordId);
+  res.json({ updated: result.changes === 1 });
+});
+app.delete("/api/admin/:table/:id", adminOnly, (req, res) => {
+  const fields = allowedTables[req.params.table], recordId = id(req.params.id);
+  if (!fields || !recordId) return res.status(400).json({ error: "Solicitud no válida." });
+  const result = db.prepare("DELETE FROM " + req.params.table + " WHERE id = ?").run(recordId);
+  res.json({ deleted: result.changes === 1 });
+});
+
+app.get("/api/admin/bookings", adminOnly, (req, res) => res.json(db.prepare("SELECT b.*, s.name AS service_name, p.name AS professional_name FROM bookings b LEFT JOIN services s ON s.id=b.service_id LEFT JOIN professionals p ON p.id=b.professional_id ORDER BY b.date DESC, b.time DESC").all()));
+app.patch("/api/admin/bookings/:id", adminOnly, (req, res) => {
+  const bookingId = id(req.params.id), status = clean(req.body?.status, 30);
+  if (!bookingId || !["pending", "confirmed", "cancelled", "completed"].includes(status)) return res.status(400).json({ error: "Estado no válido." });
+  const result = db.prepare("UPDATE bookings SET status=? WHERE id=?").run(status, bookingId);
+  res.json({ updated: result.changes === 1 });
+});
+
+app.post("/api/bookings", bookingLimiter, (req, res) => {
+  const customerName = clean(req.body?.customer_name, 100), email = clean(req.body?.email, 180), phone = clean(req.body?.phone, 40);
+  const serviceId = id(req.body?.service_id), professionalId = id(req.body?.professional_id);
+  const date = clean(req.body?.date, 10), time = clean(req.body?.time, 5);
+  if (!customerName || !serviceId || !professionalId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return res.status(400).json({ error: "Completa todos los campos obligatorios." });
+  const service = db.prepare("SELECT id, duration_minutes, active FROM services WHERE id=?").get(serviceId);
+  const professional = db.prepare("SELECT id, active FROM professionals WHERE id=?").get(professionalId);
+  if (!service || !professional || !service.active || !professional.active) return res.status(409).json({ error: "El servicio o profesional no está disponible." });
+  try {
+    const result = db.prepare("INSERT INTO bookings (customer_name,email,phone,service_id,professional_id,date,time,status) VALUES (?,?,?,?,?,?,?,'pending')").run(customerName,email,phone,serviceId,professionalId,date,time);
+    res.status(201).json({ id: result.lastInsertRowid, status: "pending" });
+  } catch (e) {
+    if (String(e.code).startsWith("SQLITE_CONSTRAINT")) return res.status(409).json({ error: "Ese horario ya está reservado. Elige otro." });
+    throw e;
+  }
+});
+
+app.use(express.static(path.join(__dirname, "public")));
+app.get("*", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
+app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: "Error interno del servidor." }); });
+app.listen(PORT, () => console.log("BLACK BLADE running on port " + PORT));
