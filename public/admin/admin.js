@@ -30,8 +30,25 @@ async function refreshAll(){await loadStats();await loadBookings();for(const key
 async function loadStats(){const s=await api("/api/admin/overview");$("#stats").innerHTML=Object.entries({Reservas:s.bookings,"Pendientes":s.pending,Servicios:s.services,Profesionales:s.professionals,Productos:s.products,Clientes:s.customers}).map(([k,v])=>`<div class="stat"><strong>${v}</strong><span>${k}</span></div>`).join("");}
 async function loadBookings(){
  const rows=await api("/api/admin/bookings");
- $("#panel-bookings").innerHTML=`<h2>Reservas</h2><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Servicio</th><th>Profesional</th><th>Fecha / hora</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${rows.map(b=>`<tr><td>${esc(b.customer_name)}<br>${esc(b.email)}</td><td>${esc(b.service_name)}</td><td>${esc(b.professional_name)}</td><td>${esc(b.date)} · ${esc(b.time)}</td><td><span class="status ${esc(b.status)}">${esc(b.status)}</span></td><td><select class="booking-status" data-id="${b.id}"><option value="pending" ${b.status==="pending"?"selected":""}>Pendiente</option><option value="confirmed" ${b.status==="confirmed"?"selected":""}>Confirmada</option><option value="cancelled" ${b.status==="cancelled"?"selected":""}>Cancelada</option><option value="completed" ${b.status==="completed"?"selected":""}>Completada</option></select></td></tr>`).join("")||'<tr><td colspan="6">Todavía no hay reservas.</td></tr>'}</tbody></table></div>`;
- $("#panel-bookings").querySelectorAll(".booking-status").forEach(el=>el.addEventListener("change",async()=>{try{await api("/api/admin/bookings/"+el.dataset.id,{method:"PATCH",body:JSON.stringify({status:el.value})});$("#admin-message").textContent="Estado de reserva actualizado.";}catch(e){$("#admin-message").textContent=e.message;}}));
+ $("#panel-bookings").innerHTML=`<div class="panel-toolbar"><h2>Reservas</h2><button class="mini-btn" id="refresh-bookings">ACTUALIZAR ↻</button></div><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Servicio</th><th>Profesional</th><th>Fecha / hora</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>${rows.map(b=>`<tr><td>${esc(b.customer_name)}<br>${esc(b.email)}<br>${esc(b.phone)}</td><td>${esc(b.service_name)}</td><td>${esc(b.professional_name)}</td><td>${esc(b.date)} · ${esc(b.time)}</td><td><span class="status ${esc(b.status)}">${esc(b.status)}</span></td><td><div class="actions"><button class="mini-btn" data-booking-action="confirmed" data-id="${b.id}" ${b.status==="confirmed"?"disabled":""}>Confirmar</button><button class="mini-btn" data-booking-action="cancelled" data-id="${b.id}" ${b.status==="cancelled"?"disabled":""}>Cancelar</button><button class="mini-btn" data-booking-action="completed" data-id="${b.id}" ${b.status==="completed"?"disabled":""}>Completar</button><button class="mini-btn" data-booking-edit="${b.id}" data-date="${esc(b.date)}" data-time="${esc(b.time)}">Reprogramar</button></div></td></tr>`).join("")||'<tr><td colspan="6">Todavía no hay reservas.</td></tr>'}</tbody></table></div><div id="booking-editor"></div>`;
+ $("#refresh-bookings").addEventListener("click",async()=>{try{await loadBookings();$("#admin-message").textContent="Reservas actualizadas.";}catch(e){$("#admin-message").textContent=e.message;}});
+ $("#panel-bookings").querySelectorAll("[data-booking-action]").forEach(btn=>btn.addEventListener("click",async()=>{
+  const action=btn.dataset.bookingAction;
+  if(action==="cancelled"&&!confirm("¿Confirmas la cancelación de esta reserva?"))return;
+  btn.disabled=true;
+  try{await api("/api/admin/bookings/"+btn.dataset.id,{method:"PATCH",body:JSON.stringify({status:action})});await loadBookings();await loadStats();$("#admin-message").textContent="Reserva actualizada.";}
+  catch(e){btn.disabled=false;$("#admin-message").textContent=e.message;}
+ }));
+ $("#panel-bookings").querySelectorAll("[data-booking-edit]").forEach(btn=>btn.addEventListener("click",()=>{
+  const target=$("#booking-editor");
+  target.innerHTML=`<section class="editor"><h3>Reprogramar reserva #${btn.dataset.bookingEdit}</h3><form id="reschedule-form" class="editor-form"><label>Fecha<input name="date" type="date" value="${btn.dataset.date}" required></label><label>Hora<input name="time" type="time" value="${btn.dataset.time}" required></label><div class="editor-actions"><button class="button">GUARDAR CAMBIOS</button><button class="mini-btn" type="button" id="cancel-reschedule">CERRAR</button></div></form></section>`;
+  $("#cancel-reschedule").addEventListener("click",()=>target.innerHTML="");
+  $("#reschedule-form").addEventListener("submit",async e=>{
+   e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));
+   try{await api("/api/admin/bookings/"+btn.dataset.bookingEdit,{method:"PATCH",body:JSON.stringify(data)});await loadBookings();$("#admin-message").textContent="Reserva reprogramada.";}
+   catch(err){$("#admin-message").textContent=err.message;}
+  });
+ }));
 }
 async function loadTable(table){
  const rows=await api("/api/admin/"+table);cache[table]=rows;
