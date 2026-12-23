@@ -186,15 +186,38 @@ app.post("/api/bookings", bookingLimiter, (req, res) => {
   const customerName = clean(req.body?.customer_name, 100), email = clean(req.body?.email, 180), phone = clean(req.body?.phone, 40);
   const serviceId = id(req.body?.service_id), professionalId = id(req.body?.professional_id);
   const date = clean(req.body?.date, 10), time = clean(req.body?.time, 5);
-  if (!customerName || !serviceId || !professionalId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return res.status(400).json({ error: "Completa todos los campos obligatorios." });
+  if (!customerName || !serviceId || !professionalId || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !/^\\d{2}:\\d{2}$/.test(time)) return res.status(400).json({ error: "Completa todos los campos obligatorios." });
+  const validDate = new Date(date + "T00:00:00Z");
+  const hour = Number(time.slice(0, 2)), minute = Number(time.slice(3, 5));
+  if (Number.isNaN(validDate.getTime()) || validDate.toISOString().slice(0, 10) !== date || hour > 23 || minute > 59) return res.status(400).json({ error: "La fecha u hora no son válidas." });
   const service = db.prepare("SELECT id, duration_minutes, active FROM services WHERE id=?").get(serviceId);
   const professional = db.prepare("SELECT id, active FROM professionals WHERE id=?").get(professionalId);
   if (!service || !professional || !service.active || !professional.active) return res.status(409).json({ error: "El servicio o profesional no está disponible." });
+  const nowParts = new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).reduce((o,p)=>(o[p.type]=p.value,o),{});
+  const nowDate = nowParts.year + "-" + nowParts.month + "-" + nowParts.day;
+  const requestedMinute = hour * 60 + minute;
+  if (date < nowDate || (date === nowDate && requestedMinute <= Number(nowParts.hour) * 60 + Number(nowParts.minute))) return res.status(400).json({ error: "Elige una fecha y hora futuras." });
   try {
-    const result = db.prepare("INSERT INTO bookings (customer_name,email,phone,service_id,professional_id,date,time,status) VALUES (?,?,?,?,?,?,?,'pending')").run(customerName,email,phone,serviceId,professionalId,date,time);
-    res.status(201).json({ id: result.lastInsertRowid, status: "pending" });
+    const createBooking = db.transaction(() => {
+      const existing = db.prepare("SELECT b.time, COALESCE(s.duration_minutes,30) AS duration FROM bookings b LEFT JOIN services s ON s.id=b.service_id WHERE b.professional_id=? AND b.date=? AND b.status IN ('pending','confirmed')").all(professionalId, date);
+      const requestedEnd = requestedMinute + Math.max(1, Number(service.duration_minutes) || 30);
+      const conflict = existing.some(item => {
+        const startMinute = Number(item.time.slice(0,2)) * 60 + Number(item.time.slice(3,5));
+        return requestedMinute < startMinute + item.duration && startMinute < requestedEnd;
+      });
+      if (conflict) throw new Error("BOOKING_TIME_CONFLICT");
+      const result = db.prepare("INSERT INTO bookings (customer_name,email,phone,service_id,professional_id,date,time,status) VALUES (?,?,?,?,?,?,?,'pending')").run(customerName,email,phone,serviceId,professionalId,date,time);
+      if (email || phone) {
+        const existingCustomer = email ? db.prepare("SELECT id FROM customers WHERE email=? LIMIT 1").get(email) : db.prepare("SELECT id FROM customers WHERE phone=? LIMIT 1").get(phone);
+        if (existingCustomer) db.prepare("UPDATE customers SET name=?,email=?,phone=? WHERE id=?").run(customerName,email,phone,existingCustomer.id);
+        else db.prepare("INSERT INTO customers(name,email,phone) VALUES(?,?,?)").run(customerName,email,phone);
+      }
+      return result.lastInsertRowid;
+    });
+    const bookingId = createBooking.immediate();
+    res.status(201).json({ id: bookingId, status: "pending" });
   } catch (e) {
-    if (String(e.code).startsWith("SQLITE_CONSTRAINT")) return res.status(409).json({ error: "Ese horario ya está reservado. Elige otro." });
+    if (e.message === "BOOKING_TIME_CONFLICT" || String(e.code || "").startsWith("SQLITE_CONSTRAINT")) return res.status(409).json({ error: "Ese horario se cruza con otra reserva. Elige otro." });
     throw e;
   }
 });
