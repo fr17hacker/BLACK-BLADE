@@ -24,7 +24,7 @@ $("#login-form").addEventListener("submit",async e=>{
  try{await api("/api/login",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget)))});showDashboard();await refreshAll();}
  catch(err){$("#login-message").textContent=err.message;}
 });
-$("#logout").addEventListener("click",async()=>{await api("/api/logout",{method:"POST"});showLogin();});
+$("#logout").addEventListener("click",async()=>{const button=$("#logout");button.disabled=true;try{await api("/api/logout",{method:"POST"});$("#login-form").reset();$("#login-message").textContent="Sesión cerrada.";showLogin();}catch(err){$("#admin-message").textContent=err.message;}finally{button.disabled=false;}});
 async function checkSession(){try{const s=await api("/api/admin/session");if(s.authenticated){showDashboard();await refreshAll();}else showLogin();}catch{showLogin();}}
 async function refreshAll(){await loadStats();await loadBookings();for(const key of Object.keys(fields))await loadTable(key);await loadSettings();}
 async function loadStats(){const s=await api("/api/admin/overview");$("#stats").innerHTML=Object.entries({Reservas:s.bookings,"Pendientes":s.pending,Servicios:s.services,Profesionales:s.professionals,Productos:s.products,Clientes:s.customers}).map(([k,v])=>`<div class="stat"><strong>${v}</strong><span>${k}</span></div>`).join("");}
