@@ -147,7 +147,7 @@ app.patch("/api/admin/:table/:id", adminOnly, (req, res) => {
     const date = req.body?.date === undefined ? current.date : clean(req.body.date, 10);
     const time = req.body?.time === undefined ? current.time : clean(req.body.time, 5);
     if (!["pending", "confirmed", "cancelled", "completed"].includes(status) ||
-        !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !/^\\d{2}:\\d{2}$/.test(time)) {
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
       return res.status(400).json({ error: "Estado, fecha u hora no válidos." });
     }
     try {
@@ -186,7 +186,7 @@ app.post("/api/bookings", bookingLimiter, (req, res) => {
   const customerName = clean(req.body?.customer_name, 100), email = clean(req.body?.email, 180), phone = clean(req.body?.phone, 40);
   const serviceId = id(req.body?.service_id), professionalId = id(req.body?.professional_id);
   const date = clean(req.body?.date, 10), time = clean(req.body?.time, 5);
-  if (!customerName || !serviceId || !professionalId || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !/^\\d{2}:\\d{2}$/.test(time)) return res.status(400).json({ error: "Completa todos los campos obligatorios." });
+  if (!customerName || !serviceId || !professionalId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return res.status(400).json({ error: "Completa todos los campos obligatorios." });
   const validDate = new Date(date + "T00:00:00Z");
   const hour = Number(time.slice(0, 2)), minute = Number(time.slice(3, 5));
   if (Number.isNaN(validDate.getTime()) || validDate.toISOString().slice(0, 10) !== date || hour > 23 || minute > 59) return res.status(400).json({ error: "La fecha u hora no son válidas." });
