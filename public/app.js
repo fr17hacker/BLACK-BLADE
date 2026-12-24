@@ -12,9 +12,7 @@ async function load() {
     const r = await fetch("/api/public");
     if (!r.ok) throw new Error("No se pudo cargar el contenido.");
     state = await r.json();
-    const s = state.settings;
-    $("#hero-title").textContent = s.hero_title || "Tu estilo. Tu presencia.";
-    $("#hero-text").textContent = s.hero_text || "Barbería, uñas y belleza en un espacio creado para ti.";
+    const s = state.settings || {};
     $("#services").innerHTML = state.categories.map((cat,i) => {
       const services = state.services.filter(x => x.category_id === cat.id);
       const first = services.find(x=>x.image_url);
