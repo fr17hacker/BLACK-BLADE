@@ -4,7 +4,7 @@ const labels = {categories:"Categorías",services:"Servicios",professionals:"Pro
 const fields = {
  categories:[["name","Nombre","text",true],["description","Descripción","textarea"],["sort_order","Orden","number"],["active","Activo","checkbox"]],
  services:[["name","Nombre","text",true],["category_id","Categoría","category"],["description","Descripción","textarea"],["price","Precio","number"],["duration_minutes","Duración (min)","number"],["image_url","URL de imagen","url"],["active","Activo","checkbox"]],
- professionals:[["name","Nombre","text",true],["bio","Biografía","textarea"],["photo_url","URL de foto","url"],["specialties","Especialidades","text"],["schedule_json","Horario (JSON)","textarea"],["active","Activo","checkbox"]],
+ professionals:[["name","Nombre","text",true],["bio","Biografía","textarea"],["photo_url","URL de foto","url"],["specialties","Especialidades","text"],["schedule_json","Horario semanal (JSON: 0=domingo…6=sábado)","textarea"],["active","Activo","checkbox"]],
  products:[["name","Nombre","text",true],["description","Descripción","textarea"],["price","Precio","number"],["stock","Inventario","number"],["image_url","URL de imagen","url"],["active","Activo","checkbox"]],
  gallery:[["image_url","URL de imagen","url",true],["caption","Descripción","text"],["active","Activo","checkbox"]],
  reviews:[["customer_name","Nombre del cliente","text",true],["rating","Calificación (1–5)","number"],["body","Testimonio","textarea",true],["active","Visible","checkbox"]],
