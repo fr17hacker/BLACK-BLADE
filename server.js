@@ -188,6 +188,13 @@ app.patch("/api/admin/:table/:id", adminOnly, (req, res) => {
   const result = db.prepare("UPDATE " + req.params.table + " SET " + cols.map(k => k + " = ?").join(",") + " WHERE id = ?").run(...cols.map(k => data[k]), recordId);
   res.json({ updated: result.changes === 1 });
 });
+app.delete("/api/admin/bookings/:id", adminOnly, (req, res) => {
+  const bookingId = id(req.params.id);
+  if (!bookingId) return res.status(400).json({ error: "Solicitud no válida." });
+  const result = db.prepare("DELETE FROM bookings WHERE id=?").run(bookingId);
+  if (!result.changes) return res.status(404).json({ error: "Reserva no encontrada." });
+  res.json({ deleted: true });
+});
 app.delete("/api/admin/:table/:id", adminOnly, (req, res) => {
   const fields = allowedTables[req.params.table], recordId = id(req.params.id);
   if (!fields || !recordId) return res.status(400).json({ error: "Solicitud no válida." });
@@ -196,12 +203,7 @@ app.delete("/api/admin/:table/:id", adminOnly, (req, res) => {
 });
 
 app.get("/api/admin/bookings", adminOnly, (req, res) => res.json(db.prepare("SELECT b.*, s.name AS service_name, p.name AS professional_name FROM bookings b LEFT JOIN services s ON s.id=b.service_id LEFT JOIN professionals p ON p.id=b.professional_id ORDER BY b.date DESC, b.time DESC").all()));
-app.patch("/api/admin/bookings/:id", adminOnly, (req, res) => {
-  const bookingId = id(req.params.id), status = clean(req.body?.status, 30);
-  if (!bookingId || !["pending", "confirmed", "cancelled", "completed"].includes(status)) return res.status(400).json({ error: "Estado no válido." });
-  const result = db.prepare("UPDATE bookings SET status=? WHERE id=?").run(status, bookingId);
-  res.json({ updated: result.changes === 1 });
-});
+
 
 app.post("/api/bookings", bookingLimiter, (req, res) => {
   const customerName = clean(req.body?.customer_name, 100), email = clean(req.body?.email, 180), phone = clean(req.body?.phone, 40);
