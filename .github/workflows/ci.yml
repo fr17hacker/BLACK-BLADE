@@ -17,6 +17,7 @@ jobs:
         run: |
           node --check server.js
           node --check src/db.js
+          node --check src/booking-rules.js
           node --check public/app.js
           node --check public/admin/admin.js
       - name: Run HTTP integration tests
