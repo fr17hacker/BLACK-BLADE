@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s);
-const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let state = null;
 const fallbackImages = {
  barber:"https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=900&q=85",
