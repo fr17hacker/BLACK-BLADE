@@ -48,4 +48,15 @@ $("#booking-form").addEventListener("submit", async e => {
   } catch (err) { message.textContent = err.message; }
 });
 $("#year").textContent = new Date().getFullYear();
+const menuButton = document.querySelector(".menu-toggle");
+const mainNav = document.querySelector("#main-nav");
+menuButton?.addEventListener("click", () => {
+  const open = mainNav.classList.toggle("open");
+  menuButton.setAttribute("aria-expanded", String(open));
+  menuButton.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+});
+mainNav?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
+  mainNav.classList.remove("open");
+  menuButton?.setAttribute("aria-expanded", "false");
+}));
 load();
