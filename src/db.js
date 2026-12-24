@@ -47,6 +47,9 @@ export function seed() {
   };
   const insertSetting = db.prepare("INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)");
   for (const [key,value] of Object.entries(settings)) insertSetting.run(key,value);
+  db.prepare("UPDATE settings SET value=? WHERE key='address' AND value='Agrega aquí la dirección del negocio'").run(settings.address);
+  db.prepare("UPDATE settings SET value=? WHERE key='opening_hours' AND value='Lun–Sáb · 9:00–18:00'").run(settings.opening_hours);
+
   if (db.prepare("SELECT COUNT(*) AS n FROM categories").get().n === 0) {
     const add = db.prepare("INSERT INTO categories(name,description,sort_order) VALUES(?,?,?)");
     add.run("Barbería", "Cortes de precisión, degradados y cuidado de barba.", 1);
