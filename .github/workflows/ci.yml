@@ -1,4 +1,4 @@
-name: BLACK BLADE checks
+name: BLACK BLADE checks # automated syntax and integration validation
 on:
   push:
     branches: [main]
