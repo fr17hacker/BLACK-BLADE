@@ -5,7 +5,7 @@ const serviceFallback=[
  "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1000&q=85",
  "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=1000&q=85",
  "https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=1000&q=85",
- "https://images.unsplash.com/photo- barber-tools"
+ "https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=900&q=85"
 ];
 const galleryFallback=[
  ["El presidente","https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=900&q=85"],
