@@ -1,20 +1,88 @@
 <!doctype html>
-<html lang="es"><head>
+<html lang="es">
+<head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080808"><meta name="description" content="BLACK BLADE BARBERSHOP: cortes de precisión y grooming premium. Reserva tu próxima visita.">
-<title>BLACK BLADE BARBERSHOP | The Art of Precision</title>
+<meta name="theme-color" content="#080808">
+<meta name="description" content="BLACK BLADE — taller de cuidado urbano de lujo. Cortes de precisión, rituales clásicos y estilo personal.">
+<title>BLACK BLADE — Más que un corte de pelo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css"></head><body>
-<header class="topbar"><a class="brand" href="#inicio">BLACK <span>BLADE</span><small>BARBERSHOP</small></a><button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="main-nav"><span></span><span></span></button><nav id="main-nav"><a href="#inicio">Inicio</a><a href="#about">Nosotros</a><a href="#servicios">Servicios</a><a href="#galeria">Galería</a><a href="#contacto">Contacto</a><a class="mobile-book" href="#reservar">Reservar cita ↗</a></nav><a class="button small nav-book" href="#reservar">RESERVAR CITA ↗</a></header>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#inicio"><span class="brand-mark">✎</span> BLACK BLADE</a>
+  <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="main-nav"><span></span><span></span></button>
+  <nav id="main-nav"><a href="#inicio">INICIO</a><a href="#acerca">ACERCA DE</a><a href="#servicios">SERVICIOS</a><a href="#galeria">GALERÍA</a><a href="#contacto">CONTACTO</a></nav>
+  <a class="button nav-book" href="#reservar">RESERVA AHORA</a>
+</header>
 <main>
-<section class="hero" id="inicio"><div class="hero-bg" role="img" aria-label="Barbero profesional trabajando"></div><div class="hero-content"><p class="eyebrow">BLACK BLADE BARBERSHOP · EST. FOR STYLE</p><h1>MÁS QUE UN CORTE.<br><em>UNA EXPERIENCIA.</em></h1><p class="hero-lead">Precisión, estilo y confianza. Redefine tu imagen con el arte del grooming profesional.</p><div class="hero-actions"><a class="button" href="#reservar">RESERVA TU CITA ↗</a><a class="button outline" href="#servicios">EXPLORAR SERVICIOS</a></div><div class="hero-proof"><span>PRECISIÓN EN CADA DETALLE</span><span>ESTILO SIN COMPROMISOS</span></div></div><a class="scroll-cue" href="#about"><span></span>DESCUBRE BLACK BLADE</a><div class="hero-index">01 / 05</div></section>
-<section class="section about-section" id="about"><div class="about-image"><img src="https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=1100&q=88" alt="Barbero realizando un corte de precisión" loading="lazy"><span class="image-stamp">THE CRAFT<br>OF GROOMING</span></div><div class="about-copy"><p class="eyebrow">OUR PHILOSOPHY</p><h2>EL ARTE DE<br><em>LA PRECISIÓN.</em></h2><p>Creemos que un gran corte va más allá de la apariencia. Es técnica, carácter y atención a cada detalle. Cada servicio se adapta a tu estilo para que salgas con una imagen auténticamente tuya.</p><a class="text-link" href="#reservar">VIVE LA EXPERIENCIA ↗</a><div class="stats"><div><strong>10<span>+</span></strong><small>AÑOS DE EXPERIENCIA</small></div><div><strong>2,500<span>+</span></strong><small>CLIENTES SATISFECHOS</small></div><div><strong>5.0<span>★</span></strong><small>EXPERIENCIA PREMIUM</small></div></div></div></section>
-<section class="section services-section" id="servicios"><div class="section-head"><div><p class="eyebrow">THE SERVICE MENU</p><h2>HECHO A TU<br><em>MEDIDA.</em></h2></div><p>Cada servicio es un ritual de precisión. Descubre el cuidado que tu estilo merece.</p></div><div id="services" class="service-grid"></div></section>
-<section class="section team-section" id="equipo"><div class="section-head"><div><p class="eyebrow">THE ARTISTS</p><h2>MANOS EXPERTAS.<br><em>ESTILO PROPIO.</em></h2></div><p>Profesionales que convierten cada visita en una experiencia.</p></div><div id="professionals" class="team-grid"></div></section>
-<section class="section gallery-section" id="galeria"><div class="section-head"><div><p class="eyebrow">VISUAL JOURNAL</p><h2>EL ESTILO HABLA<br><em>POR SÍ SOLO.</em></h2></div><p>Detalles, texturas y acabados que definen el universo BLACK BLADE.</p></div><div id="gallery" class="gallery-grid"></div></section>
-<section class="booking section" id="reservar"><div class="booking-intro"><p class="eyebrow">YOUR TIME. YOUR STYLE.</p><h2>TU PRÓXIMO LOOK<br><em>COMIENZA AQUÍ.</em></h2><p>Elige tu servicio, selecciona a tu profesional y solicita tu cita. Nuestro equipo confirmará la disponibilidad.</p><div class="booking-side-image"><img src="https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1000&q=85" alt="Interior de barbería premium" loading="lazy"></div></div><form id="booking-form"><label>Nombre completo<input name="customer_name" autocomplete="name" required maxlength="100" placeholder="Tu nombre"></label><label>Correo electrónico<input name="email" type="email" autocomplete="email" required placeholder="nombre@correo.com"></label><label>Teléfono<input name="phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+509 ..."></label><label>Servicio<select name="service_id" id="booking-service" required></select></label><label>Barbero<select name="professional_id" id="booking-professional" required></select></label><label>Fecha preferida<input name="date" type="date" required></label><label>Hora preferida<input name="time" type="time" required></label><button class="button" type="submit">CONFIRMAR SOLICITUD ↗</button><p class="form-note" id="booking-message" aria-live="polite"></p></form></section>
-<section class="section review-section" id="testimonios"><div class="section-head"><div><p class="eyebrow">CLIENT WORDS</p><h2>LA EXPERIENCIA<br><em>LO ES TODO.</em></h2></div></div><div id="reviews" class="review-grid"></div></section>
-<section class="section store-section" id="tienda"><div class="section-head"><div><p class="eyebrow">THE GROOMING EDIT</p><h2>EL CUIDADO<br><em>CONTINÚA.</em></h2></div><p>Productos seleccionados para mantener tu estilo entre visitas.</p></div><div id="products" class="product-grid"></div><p class="demo-note">Catálogo de demostración · consulta disponibilidad en el establecimiento.</p></section>
-<section class="section contact" id="contacto"><div><p class="eyebrow">FIND YOUR WAY</p><h2>TE ESPERAMOS<br><em>EN LA SILLA.</em></h2><p>Tu próxima transformación comienza con una cita.</p><a class="button" href="#reservar">AGENDA TU VISITA ↗</a></div><div class="contact-card"><h3>BLACK <span>BLADE</span></h3><div id="contact-details"></div><div class="map-placeholder">BLACK BLADE · UBICACIÓN<br><small>La ubicación se configura desde el panel de administración.</small></div><small class="demo-note">Verifica los datos de contacto antes de abrir al público.</small></div></section>
-</main><footer><a class="brand" href="#inicio">BLACK <span>BLADE</span><small>BARBERSHOP</small></a><span>© <span id="year"></span> BLACK BLADE. TODOS LOS DERECHOS RESERVADOS.</span><a href="#inicio">VOLVER ARRIBA ↑</a></footer><script src="/app.js" defer></script></body></html>
+<section class="hero" id="inicio">
+  <div class="hero-photo"></div>
+  <div class="hero-content">
+    <p class="eyebrow">EST. 2014 — TALLER DE CUIDADO URBANO DE LUJO</p>
+    <h1>MÁS QUE UN<br>CORTE DE PELO.</h1>
+    <h2>ES UNA<br><span>EXPERIENCIA.</span></h2>
+    <p class="hero-copy">Precisión, estilo y confianza. Redefine tu look con el arte del cuidado profesional.</p>
+    <div class="hero-actions"><a class="button" href="#reservar">RESERVA TU CITA <b>→</b></a><a class="button outline" href="#servicios">EXPLORA NUESTROS SERVICIOS</a></div>
+  </div>
+  <a class="scroll-cue" href="#acerca">SCROLL <span></span></a>
+</section>
+
+<section class="about section" id="acerca">
+  <div class="about-collage">
+    <img class="about-main" src="https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=1000&q=88" alt="Barbero trabajando en un corte">
+    <img class="about-second" src="https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=700&q=85" alt="Interior de barbería">
+    <img class="about-small" src="https://images.unsplash.com/photo- barber-tools" alt="" onerror="this.style.display='none'">
+    <div class="years-badge"><strong>10+</strong><span>AÑOS DE OFICIO</span></div>
+  </div>
+  <div class="about-copy">
+    <p class="eyebrow">LA CASA DE BLACK BLADE</p>
+    <h2>EL ARTE DE <span>LA<br>PRECISIÓN</span></h2>
+    <p>El aseo no es una rutina aquí: es un oficio. Cada corte comienza con una consulta, un estudio medido de tu cara, tu pelo y la forma en que te comportas por el mundo.</p>
+    <p>Nuestros barberos expertos trabajan con herramientas de alta calidad, productos de alto rendimiento y una atención que nunca se divide. El servicio nunca se apresura y cada cita se personaliza para el hombre en la silla — porque el acabado más fino es aquel que se siente inconfundiblemente tuyo.</p>
+    <div class="stats"><div><strong>10+</strong><small>AÑOS DE EXPERIENCIA</small></div><div><strong>2,500+</strong><small>CLIENTES SATISFECHOS</small></div><div><strong>5</strong><b>ESTRELLAS</b><small>EXPERIENCIA</small></div></div>
+    <p class="founder"><strong>BLACK BLADE</strong><span>MAESTRÍA BARBERA Y CUIDADO PERSONAL</span></p>
+  </div>
+</section>
+
+<section class="services section" id="servicios">
+  <div class="section-heading"><div><p class="eyebrow">SERVICIOS DE FIRMA</p><h2>EL MENÚ</h2></div><p>Cinco servicios, uno estándar. Cada cita incluye una consulta personal, un acabado con toalla caliente y un peinado.</p></div>
+  <div id="services" class="service-grid"></div>
+</section>
+
+<section class="gallery section" id="galeria">
+  <div class="section-heading"><div><p class="eyebrow">EL PORTFOLIO</p><h2>LA NAVE EN EL<br>MARCO</h2></div><p>Cortes de pelo, peinados de barba, herramientas de barbería y el ambiente de la tienda — un vistazo más detallado al trabajo.</p></div>
+  <div id="gallery" class="gallery-grid"></div>
+</section>
+
+<section class="booking section" id="reservar">
+  <div class="booking-copy"><p class="eyebrow">RESERVAS</p><h2>TU PRÓXIMO<br>LOOK<br><span>COMIENZA<br>AQUÍ</span></h2><p>Elige tu servicio, elige tu barbero y elige un horario que te convenga. Confirmamos cada solicitud por teléfono o enviar un correo electrónico en un día hábil.</p>
+    <div class="booking-info"><b>HORARIO DE APERTURA</b><span>Lun – Vie 9:00 AM – 8:00 PM · Sáb 8:00 AM – 6:00 PM · Sol cerrado</span></div>
+    <div class="booking-info"><b>CONSERJE</b><span id="booking-phone">Llama o WhatsApp para citas el mismo día.</span></div>
+    <div class="booking-info"><b>CANCELACIONES</b><span>Gratuito hasta 4 horas antes de tu cita.</span></div>
+  </div>
+  <form id="booking-form" class="booking-form">
+    <div class="form-row"><label>NOMBRE COMPLETO<input name="customer_name" autocomplete="name" required maxlength="100" placeholder="Tu nombre"></label><label>DIRECCIÓN DE CORREO ELECTRÓNICO<input name="email" type="email" autocomplete="email" required placeholder="tu@correo.com"></label></div>
+    <div class="form-row"><label>NÚMERO DE TELÉFONO<input name="phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+509 ..."></label><label>SELECCIONAR SERVICIO<select name="service_id" id="booking-service" required><option value="">Elige un servicio</option></select></label></div>
+    <div class="form-row"><label>SELECCIONA BARBERO<select name="professional_id" id="booking-professional" required><option value="">Elige un barbero</option></select></label><label>FECHA PREFERIDA<input name="date" type="date" required></label></div>
+    <label>HORA PREFERIDA<select name="time" id="booking-time" required><option value="">Elige una hora</option><option>09:00</option><option>10:00</option><option>11:00</option><option>12:00</option><option>13:00</option><option>14:00</option><option>15:00</option><option>16:00</option><option>17:00</option><option>18:00</option><option>19:00</option></select></label>
+    <button class="button submit-button" type="submit">CONFIRMA MI CITA <b>→</b></button><p class="form-note" id="booking-message" aria-live="polite">Al reservar aceptas nuestra política de cancelación. Nunca compartimos tus datos.</p>
+  </form>
+</section>
+
+<section class="testimonials section" id="testimonios">
+  <div class="testimonial-top"><div><p class="eyebrow">PALABRAS DEL CLIENTE</p><h2>CONFIADA POR<br>LOS <span>MÁS<br>PERSPICACES</span></h2></div><div class="testimonial-controls"><span id="review-count">01 / 04</span><button type="button" id="review-prev" aria-label="Opinión anterior">←</button><button type="button" id="review-next" aria-label="Opinión siguiente">→</button></div></div>
+  <div id="reviews" class="review-stage"></div>
+</section>
+
+<section class="contact section" id="contacto">
+  <div class="section-heading"><div><p class="eyebrow">VISITAR / CONTACTO</p><h2>ENCUENTRA LA<br><span>TIENDA</span></h2></div><p>En pleno corazón del distrito del West End. Se aceptan visitas sin cita previa, aunque se recomienda reservar.</p></div>
+  <div class="contact-layout"><div class="contact-details"><div><b>DIRECCIÓN</b><span id="contact-address">Dirección provisional: actualiza con la ubicación de tu salón.</span></div><div><b>TELÉFONO</b><span id="contact-phone">Consulta el teléfono del establecimiento.</span></div><div><b>CORREO ELECTRÓNICO</b><span id="contact-email">Correo del establecimiento</span></div><div><b>HORARIO DE APERTURA</b><span id="contact-hours">De lunes a viernes · Sábado · Domingo cerrado</span></div><div><b>SIGUE</b><span class="social-links"><a href="#contacto">◎ INSTAGRAM</a><a href="#contacto">f FACEBOOK</a><a href="#contacto">𝕏 X</a></span></div></div>
+    <div class="map-panel"><div class="map-message"><strong>INTEGRACIÓN CON GOOGLE MAPS</strong><p>Marcador de posición interactivo del mapa — conecta la API de incrustación de Google Maps para mostrar la ubicación en tiempo real aquí.</p><a href="#contacto">ABRIR EN GOOGLE MAPS ↗</a></div></div>
+  </div>
+</section>
+</main>
+<footer><div class="footer-brand"><a class="brand" href="#inicio"><span class="brand-mark">✎</span> BLACK BLADE</a><p>Un taller de cuidado de lujo para el caballero moderno. Cortes de precisión, rituales clásicos y una experiencia construida a tu alrededor.</p><div class="footer-social"><a href="#contacto">◎</a><a href="#contacto">f</a><a href="#contacto">𝕏</a></div></div><div class="footer-nav"><b>EXPLORAR</b><a href="#inicio">Inicio</a><a href="#acerca">Acerca de</a><a href="#servicios">Servicios</a><a href="#galeria">Galería</a><a href="#reservar">Reserva ahora</a><a href="#contacto">Contacto</a></div><div class="footer-visit"><b>VISITA</b><p id="footer-contact">Dirección del establecimiento<br>Teléfono y correo</p><p>Lun – Vie 09:00 – 20:00<br>Sáb 08:00 – 18:00 · Dom cerrado</p></div><div class="copyright"><span>© BARBERÍA BLACK BLADE 2026. TODOS LOS DERECHOS RESERVADOS.</span><strong>MÁS QUE UN CORTE DE PELO. ES UNA EXPERIENCIA.</strong></div></footer>
+<script src="/app.js" defer></script>
+</body></html>
