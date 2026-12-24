@@ -164,6 +164,11 @@ app.patch("/api/admin/:table/:id", adminOnly, (req, res) => {
       const updateBooking = db.transaction(() => {
         const currentService = db.prepare("SELECT duration_minutes FROM services WHERE id=?").get(current.service_id);
         const duration = Math.max(1, Number(currentService?.duration_minutes) || 30);
+        const professionalSchedule = db.prepare("SELECT schedule_json FROM professionals WHERE id=?").get(current.professional_id);
+        if ((status === "pending" || status === "confirmed") &&
+            !isWithinProfessionalSchedule(professionalSchedule?.schedule_json, date, time, duration, BUSINESS_TIME_ZONE)) {
+          throw new Error("BOOKING_OUTSIDE_SCHEDULE");
+        }
         if (status === "pending" || status === "confirmed") {
           const existing = db.prepare("SELECT b.time, COALESCE(s.duration_minutes,30) AS duration FROM bookings b LEFT JOIN services s ON s.id=b.service_id WHERE b.professional_id=? AND b.date=? AND b.id<>? AND b.status IN ('pending','confirmed')").all(current.professional_id, date, recordId);
           const requestedStart = hour * 60 + minute, requestedEnd = requestedStart + duration;
@@ -177,6 +182,7 @@ app.patch("/api/admin/:table/:id", adminOnly, (req, res) => {
       const result = updateBooking.immediate();
       return res.json({ updated: result.changes === 1 });
     } catch (e) {
+      if (e.message === "BOOKING_OUTSIDE_SCHEDULE") return res.status(409).json({ error: "La reserva queda fuera del horario laboral del profesional." });
       if (e.message === "BOOKING_TIME_CONFLICT" || String(e.code || "").startsWith("SQLITE_CONSTRAINT")) return res.status(409).json({ error: "Ese horario se cruza con otra reserva." });
       throw e;
     }
