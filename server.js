@@ -213,9 +213,9 @@ app.post("/api/bookings", bookingLimiter, (req, res) => {
   const validDate = new Date(date + "T00:00:00Z");
   const hour = Number(time.slice(0, 2)), minute = Number(time.slice(3, 5));
   if (Number.isNaN(validDate.getTime()) || validDate.toISOString().slice(0, 10) !== date || hour > 23 || minute > 59) return res.status(400).json({ error: "La fecha u hora no son válidas." });
-  const service = db.prepare("SELECT id, duration_minutes, active FROM services WHERE id=?").get(serviceId);
+  const service = db.prepare("SELECT s.id, s.duration_minutes, s.active, c.active AS category_active FROM services s LEFT JOIN categories c ON c.id=s.category_id WHERE s.id=?").get(serviceId);
   const professional = db.prepare("SELECT id, active FROM professionals WHERE id=?").get(professionalId);
-  if (!service || !professional || !service.active || !professional.active) return res.status(409).json({ error: "El servicio o profesional no está disponible." });
+  if (!service || !professional || !service.active || !professional.active || !service.category_active) return res.status(409).json({ error: "El servicio, su categoría o el profesional no está disponible." });
   const nowParts = new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).reduce((o,p)=>(o[p.type]=p.value,o),{});
   const nowDate = nowParts.year + "-" + nowParts.month + "-" + nowParts.day;
   const requestedMinute = hour * 60 + minute;
