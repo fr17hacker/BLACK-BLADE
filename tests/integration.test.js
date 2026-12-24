@@ -67,7 +67,7 @@ test("HTTP integration: auth, bookings, conflicts, admin updates and deletion", 
     const service = await serviceResponse.json();
 
     const professionalResponse = await call("/api/admin/professionals", "POST", {
-      name: "Test Professional", active: 1, schedule_json: "{}"
+      name: "Test Professional", active: 1, schedule_json: '{"4":[{"start":"09:00","end":"18:00"}]}'
     });
     assert.equal(professionalResponse.status, 201);
     const professional = await professionalResponse.json();
@@ -77,6 +77,12 @@ test("HTTP integration: auth, bookings, conflicts, admin updates and deletion", 
       service_id: service.id, professional_id: professional.id,
       date: "2099-01-15", time: "10:00"
     };
+    const invalidSchedule = await call("/api/admin/professionals/"+professional.id, "PATCH", { schedule_json: "{bad json" });
+    assert.equal(invalidSchedule.status, 400, "invalid professional schedules must be rejected");
+
+    const outsideHours = await call("/api/bookings", "POST", { ...bookingData, time: "18:00" });
+    assert.equal(outsideHours.status, 409, "appointments must fit inside professional working hours");
+
     const first = await call("/api/bookings", "POST", bookingData);
     assert.equal(first.status, 201);
     const firstBooking = await first.json();
