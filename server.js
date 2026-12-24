@@ -7,7 +7,7 @@ import bcrypt from "bcryptjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { db, seed } from "./src/db.js";
-import { isWithinProfessionalSchedule, validateScheduleJson } from "./src/booking-rules.js";
+import { getBookingExpiryCutoff, isWithinProfessionalSchedule, validateScheduleJson } from "./src/booking-rules.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -42,15 +42,7 @@ seed();
 
 const BUSINESS_TIME_ZONE = process.env.BUSINESS_TIME_ZONE || "America/Port-au-Prince";
 function businessClock() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-  }).formatToParts(new Date()).reduce((o, p) => (o[p.type] = p.value, o), {});
-  const shifted = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute) - 30));
-  return {
-    date: shifted.toISOString().slice(0, 10),
-    time: shifted.toISOString().slice(11, 16)
-  };
+  return getBookingExpiryCutoff(new Date(), BUSINESS_TIME_ZONE, 30);
 }
 function purgeExpiredBookings() {
   const cutoff = businessClock();
