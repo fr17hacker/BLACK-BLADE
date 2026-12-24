@@ -1,60 +1,68 @@
 const $ = s => document.querySelector(s);
-const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let state = null;
-const fallbackImages = {
- barber:"https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=900&q=85",
- nails:"https://images.unsplash.com/photo-1604654894610-df63bc536371?w=900&q=85",
- beauty:"https://images.unsplash.com/photo-1562322140-8baeececf3df?w=900&q=85"
-};
-function image(url,alt,cls=""){return url?'<img class="'+cls+'" src="'+esc(url)+'" alt="'+esc(alt)+'" loading="lazy" onerror="this.style.display=\'none\'">':"";}
-async function load() {
-  try {
-    const r = await fetch("/api/public");
-    if (!r.ok) throw new Error("No se pudo cargar el contenido.");
-    state = await r.json();
-    const s = state.settings || {};
-    $("#services").innerHTML = state.categories.map((cat,i) => {
-      const services = state.services.filter(x => x.category_id === cat.id);
-      const first = services.find(x=>x.image_url);
-      const fallback = /manic/i.test(cat.name)?fallbackImages.nails:/belle/i.test(cat.name)?fallbackImages.beauty:fallbackImages.barber;
-      return `<article class="card service-card"><div class="visual">${image(first?.image_url||fallback,cat.name)}</div><div class="body"><span class="number">0${i+1} / EXPERIENCE</span><h3>${esc(cat.name)}</h3><p>${esc(cat.description)}</p>${cat.active ? "" : '<p class="inactive">CATEGORÍA TEMPORALMENTE NO DISPONIBLE</p>'}${services.map(x=>`<p><strong>${esc(x.name)}</strong><br>${esc(x.description)}${x.active && cat.active ? "" : '<br><span class="inactive">TEMPORALMENTE NO DISPONIBLE</span>'}</p><div class="service-meta"><span>${esc(x.duration_minutes)} MIN</span><strong>$${Number(x.price).toFixed(2)}</strong></div>`).join("") || '<p>Próximamente.</p>'}</div></article>`;
-    }).join("") || '<p class="empty">Estamos preparando nuestros servicios.</p>';
-    $("#professionals").innerHTML = state.professionals.filter(x=>x.active).map(x=>`<article class="card team-card"><div class="visual">${image(x.photo_url,x.name)}</div><div class="body"><span class="role">${esc(x.specialties||"BLACK BLADE ARTIST")}</span><h3>${esc(x.name)}</h3><p>${esc(x.bio)}</p></div></article>`).join("") || '<p class="empty">Equipo próximamente.</p>';
-    $("#products").innerHTML = state.products.filter(x=>x.active).map(x=>`<article class="card product-card"><div class="visual">${image(x.image_url,x.name)}</div><div class="body"><h3>${esc(x.name)}</h3><p>${esc(x.description)}</p><p class="price">$ ${Number(x.price).toFixed(2)}</p></div></article>`).join("") || '<p class="empty">Próximamente.</p>';
-    const activeCategoryIds = new Set(state.categories.filter(x=>x.active).map(x=>x.id));
-    const activeServices = state.services.filter(x=>x.active && activeCategoryIds.has(x.category_id));
-    $("#booking-service").innerHTML = '<option value="">Selecciona un servicio</option>' + activeServices.map(x=>`<option value="${x.id}">${esc(x.name)} — $${Number(x.price).toFixed(2)} · ${esc(x.duration_minutes)} min</option>`).join("");
-    $("#booking-professional").innerHTML = '<option value="">Selecciona un profesional</option>' + state.professionals.filter(x=>x.active).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");
-    $("#gallery").innerHTML = state.gallery.filter(x=>x.active).map(x=>`<figure class="gallery-item">${image(x.image_url,x.caption||"BLACK BLADE") }<span>${esc(x.caption)}</span></figure>`).join("") || '<p class="empty">Galería próximamente.</p>';
-    $("#reviews").innerHTML = state.reviews.map(x=>`<article class="review-card"><div class="stars">${"★".repeat(Math.max(0,Math.min(5,Number(x.rating)||0)))}</div><blockquote>“${esc(x.body)}”</blockquote><strong>${esc(x.customer_name)}</strong><small>OPINIÓN DE DEMOSTRACIÓN</small></article>`).join("") || '<p class="empty">Próximamente.</p>';
-    const details = [s.address,s.phone,s.email,s.opening_hours].filter(Boolean).map(esc);
-    $("#contact-details").innerHTML = details.join("<br>");
-    const dateInput = document.querySelector('input[name="date"]');
-    if(dateInput) dateInput.min = new Date().toLocaleDateString("en-CA");
-  } catch (e) { $("#services").innerHTML = '<p class="empty">No fue posible cargar el sitio. Inténtalo más tarde.</p>'; }
+const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let state=null;
+const serviceFallback=[
+ "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1000&q=85",
+ "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=1000&q=85",
+ "https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=1000&q=85",
+ "https://images.unsplash.com/photo- barber-tools"
+];
+const galleryFallback=[
+ ["El presidente","https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=900&q=85"],
+ ["En sesión","https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=900&q=85"],
+ ["Acabado y estilo","https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=900&q=85"],
+ ["El interior","https://images.unsplash.com/photo-1512690459411-b9245aed614b?w=900&q=85"],
+ ["Detalle de precisión","https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=900&q=85"],
+ ["Classic comfort","https://images.unsplash.com/photo-1517832606299-7ae9b720a186?w=900&q=85"],
+ ["La forma","https://images.unsplash.com/photo-1593702295094-aea8c9a9a2f6?w=900&q=85"],
+ ["El piso","https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=900&q=85"],
+ ["The cut","https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=900&q=85"]
+];
+function img(url,alt){return '<img src="'+esc(url||"")+'" alt="'+esc(alt||"BLACK BLADE")+'" loading="lazy" onerror="this.style.opacity=0">';}
+function renderServices(){
+ const services=(state?.services||[]).filter(x=>x.active);
+ const list=services.slice(0,5);
+ if(!list.length){$("#services").innerHTML='<p class="empty">Los servicios se publicarán próximamente.</p>';return;}
+ $("#services").innerHTML=list.map((x,i)=>'<article class="service-card '+(i>2?'wide':'')+'"><div class="service-photo">'+img(x.image_url||serviceFallback[i%3],x.name)+'<span class="service-number">0'+(i+1)+'</span></div><div class="service-body"><h3>'+esc(x.name)+'</h3><p>'+esc(x.description||"Servicio profesional BLACK BLADE, personalizado para tu estilo.")+'</p><div class="service-bottom"><strong>'+Number(x.price).toLocaleString("en-US",{maximumFractionDigits:2})+' $</strong><a href="#reservar" data-book="'+x.id+'">LIBRO →</a></div></div></article>').join("");
+ $("#services").querySelectorAll("[data-book]").forEach(a=>a.addEventListener("click",()=>{const sel=$("#booking-service");if(sel)sel.value=a.dataset.book;}));
 }
-$("#booking-form").addEventListener("submit", async e => {
-  e.preventDefault();
-  const message = $("#booking-message"), data = Object.fromEntries(new FormData(e.currentTarget));
-  message.textContent = "Enviando solicitud…";
-  try {
-    const r = await fetch("/api/bookings", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
-    const result = await r.json();
-    if (!r.ok) throw new Error(result.error || "No se pudo reservar.");
-    message.textContent = "Solicitud recibida. Tu reserva está pendiente de confirmación.";
-    e.currentTarget.reset();
-  } catch (err) { message.textContent = err.message; }
+function renderGallery(){
+ const items=(state?.gallery||[]).filter(x=>x.active);
+ const list=items.length?items.slice(0,9).map((x,i)=>({caption:x.caption||"BLACK BLADE",url:x.image_url})):galleryFallback.map(([caption,url])=>({caption,url}));
+ $("#gallery").innerHTML=list.map(x=>'<figure class="gallery-item">'+img(x.url,x.caption)+'<figcaption>'+esc(x.caption)+'</figcaption></figure>').join("");
+}
+function renderReviews(){
+ const items=state?.reviews||[];
+ const list=items.length?items:[{rating:5,body:"La experiencia BLACK BLADE se siente diferente. Atención, precisión y cuidado en cada detalle.",customer_name:"CLIENTE BLACK BLADE"}];
+ let current=0;
+ const paint=()=>{const x=list[current];$("#reviews").innerHTML='<article class="review-card"><div class="stars">'+("★".repeat(Math.max(0,Math.min(5,Number(x.rating)||0))))+'</div><blockquote>“'+esc(x.body)+'”</blockquote><strong>'+esc(x.customer_name)+'</strong></article>';$("#review-count").textContent=String(current+1).padStart(2,"0")+" / "+String(list.length).padStart(2,"0");};
+ $("#review-prev").onclick=()=>{current=(current-1+list.length)%list.length;paint();};
+ $("#review-next").onclick=()=>{current=(current+1)%list.length;paint();};
+ paint();
+}
+async function load(){
+ try{
+  const r=await fetch("/api/public");if(!r.ok)throw new Error("No se pudo cargar el contenido.");state=await r.json();
+  renderServices();renderGallery();renderReviews();
+  const activeServices=(state.services||[]).filter(x=>x.active);
+  $("#booking-service").innerHTML='<option value="">Elige un servicio</option>'+activeServices.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' — '+Number(x.price).toFixed(2)+' $</option>').join("");
+  $("#booking-professional").innerHTML='<option value="">Elige un barbero</option>'+(state.professionals||[]).filter(x=>x.active).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");
+  const s=state.settings||{};
+  $("#contact-address").textContent=s.address||"Dirección del establecimiento por configurar.";
+  $("#contact-phone").textContent=s.phone||"Teléfono por configurar.";
+  $("#contact-email").textContent=s.email||"Correo electrónico por configurar.";
+  $("#contact-hours").textContent=s.opening_hours||"Horario por configurar.";
+  $("#booking-phone").textContent=s.phone||"Llama o escribe para citas el mismo día.";
+  $("#footer-contact").innerHTML=[s.address,s.phone,s.email].filter(Boolean).map(esc).join("<br>")||"Datos de contacto por configurar.";
+  const date=$("#booking-form input[name=date]");if(date)date.min=new Date().toLocaleDateString("en-CA");
+ }catch(e){$("#services").innerHTML='<p class="empty">No fue posible cargar los servicios. Inténtalo más tarde.</p>';$("#gallery").innerHTML=galleryFallback.map(([caption,url])=>'<figure class="gallery-item">'+img(url,caption)+'<figcaption>'+esc(caption)+'</figcaption></figure>').join("");}
+}
+$("#booking-form").addEventListener("submit",async e=>{
+ e.preventDefault();const message=$("#booking-message"),data=Object.fromEntries(new FormData(e.currentTarget));message.textContent="Enviando solicitud…";
+ try{const r=await fetch("/api/bookings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const result=await r.json();if(!r.ok)throw new Error(result.error||"No se pudo enviar la solicitud.");message.textContent="Solicitud recibida. Tu cita queda pendiente de confirmación.";e.currentTarget.reset();}
+ catch(err){message.textContent=err.message;}
 });
-$("#year").textContent = new Date().getFullYear();
-const menuButton = document.querySelector(".menu-toggle");
-const mainNav = document.querySelector("#main-nav");
-menuButton?.addEventListener("click", () => {
-  const open = mainNav.classList.toggle("open");
-  menuButton.setAttribute("aria-expanded", String(open));
-  menuButton.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
-});
-mainNav?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
-  mainNav.classList.remove("open");
-  menuButton?.setAttribute("aria-expanded", "false");
-}));
+const menuButton=$(".menu-toggle"),nav=$("#main-nav");
+menuButton?.addEventListener("click",()=>{const open=nav.classList.toggle("open");menuButton.setAttribute("aria-expanded",String(open));menuButton.setAttribute("aria-label",open?"Cerrar menú":"Abrir menú");});
+nav?.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");menuButton?.setAttribute("aria-expanded","false");}));
 load();
