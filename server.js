@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { db, seed } from "./src/db.js";
+import { isWithinProfessionalSchedule, validateScheduleJson } from "./src/booking-rules.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -133,6 +134,7 @@ app.post("/api/admin/:table", adminOnly, (req, res) => {
   const data = {};
   for (const field of fields) if (req.body?.[field] !== undefined) data[field] = req.body[field];
   if (!Object.keys(data).length) return res.status(400).json({ error: "No hay datos para guardar." });
+  if (req.params.table === "professionals" && data.schedule_json !== undefined && !validateScheduleJson(data.schedule_json)) return res.status(400).json({ error: "Horario inválido. Usa días 0–6 y franjas con start/end en formato HH:MM." });
   const cols = Object.keys(data);
   const result = db.prepare("INSERT INTO " + req.params.table + " (" + cols.join(",") + ") VALUES (" + cols.map(() => "?").join(",") + ")").run(...cols.map(k => data[k]));
   res.status(201).json({ id: result.lastInsertRowid });
@@ -185,6 +187,7 @@ app.patch("/api/admin/:table/:id", adminOnly, (req, res) => {
   for (const field of fields) if (req.body?.[field] !== undefined) data[field] = req.body[field];
   const cols = Object.keys(data);
   if (!cols.length) return res.status(400).json({ error: "No hay cambios." });
+  if (req.params.table === "professionals" && data.schedule_json !== undefined && !validateScheduleJson(data.schedule_json)) return res.status(400).json({ error: "Horario inválido. Usa días 0–6 y franjas con start/end en formato HH:MM." });
   const result = db.prepare("UPDATE " + req.params.table + " SET " + cols.map(k => k + " = ?").join(",") + " WHERE id = ?").run(...cols.map(k => data[k]), recordId);
   res.json({ updated: result.changes === 1 });
 });
@@ -216,6 +219,8 @@ app.post("/api/bookings", bookingLimiter, (req, res) => {
   const service = db.prepare("SELECT s.id, s.duration_minutes, s.active, c.active AS category_active FROM services s LEFT JOIN categories c ON c.id=s.category_id WHERE s.id=?").get(serviceId);
   const professional = db.prepare("SELECT id, active FROM professionals WHERE id=?").get(professionalId);
   if (!service || !professional || !service.active || !professional.active || !service.category_active) return res.status(409).json({ error: "El servicio, su categoría o el profesional no está disponible." });
+  const scheduleRow = db.prepare("SELECT schedule_json FROM professionals WHERE id=?").get(professionalId);
+  if (!isWithinProfessionalSchedule(scheduleRow?.schedule_json, date, time, Math.max(1, Number(service.duration_minutes) || 30), BUSINESS_TIME_ZONE)) return res.status(409).json({ error: "El profesional no trabaja en ese horario o el servicio excede su jornada." });
   const nowParts = new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).reduce((o,p)=>(o[p.type]=p.value,o),{});
   const nowDate = nowParts.year + "-" + nowParts.month + "-" + nowParts.day;
   const requestedMinute = hour * 60 + minute;
