@@ -1,3 +1,4 @@
+import { getBookingExpiryCutoff, isWithinProfessionalSchedule, validateScheduleJson } from "../src/booking-rules.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -121,4 +122,23 @@ test("HTTP integration: auth, bookings, conflicts, admin updates and deletion", 
     });
     await rm(dataDir, { recursive: true, force: true });
   }
+});
+
+test("booking expiry cutoff removes a booking at its scheduled time plus 30 minutes", () => {
+  const cutoff = getBookingExpiryCutoff(new Date("2026-12-23T15:30:00.000Z"), "America/Port-au-Prince", 30);
+  assert.deepEqual(cutoff, { date: "2026-12-23", time: "10:00" });
+});
+
+test("booking expiry cutoff handles crossing midnight in the business timezone", () => {
+  const cutoff = getBookingExpiryCutoff(new Date("2026-12-23T05:15:00.000Z"), "America/Port-au-Prince", 30);
+  assert.deepEqual(cutoff, { date: "2026-12-22", time: "23:45" });
+});
+
+test("professional schedule validates weekday, time ranges and full service duration", () => {
+  const schedule = '{"4":[{"start":"09:00","end":"18:00"}]}';
+  assert.equal(validateScheduleJson(schedule), true);
+  assert.equal(isWithinProfessionalSchedule(schedule, "2099-01-15", "17:00", 60, "UTC"), true);
+  assert.equal(isWithinProfessionalSchedule(schedule, "2099-01-15", "18:00", 60, "UTC"), false);
+  assert.equal(isWithinProfessionalSchedule(schedule, "2099-01-16", "10:00", 30, "UTC"), false);
+  assert.equal(validateScheduleJson("{broken"), false);
 });
