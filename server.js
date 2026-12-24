@@ -248,6 +248,7 @@ app.post("/api/bookings", bookingLimiter, (req, res) => {
   }
 });
 
+app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "public", "admin.html")));
 app.use(express.static(path.join(__dirname, "public")));
 app.get("*", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: "Error interno del servidor." }); });
