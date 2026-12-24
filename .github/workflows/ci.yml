@@ -19,3 +19,5 @@ jobs:
           node --check src/db.js
           node --check public/app.js
           node --check public/admin/admin.js
+      - name: Run HTTP integration tests
+        run: npm test
