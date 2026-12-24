@@ -1,10 +1,19 @@
-export function businessDateParts(date, timeZone) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone, weekday: "short", year: "numeric", month: "2-digit",
-    day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-  }).formatToParts(date).reduce((out, part) => (out[part.type] = part.value, out), {});
-  const weekdays = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-  return { ...parts, weekday: weekdays[parts.weekday], date: `${parts.year}-${parts.month}-${parts.day}` };
+export function getBookingExpiryCutoff(now, timeZone, graceMinutes = 30) {
+  if (!(now instanceof Date) || Number.isNaN(now.getTime()) || !Number.isInteger(graceMinutes) || graceMinutes < 0) {
+    throw new TypeError("Invalid booking cleanup clock or grace period.");
+  }
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(now).reduce((out, part) => (out[part.type] = part.value, out), {});
+  const localWallClock = new Date(Date.UTC(
+    Number(parts.year), Number(parts.month) - 1, Number(parts.day),
+    Number(parts.hour), Number(parts.minute) - graceMinutes
+  ));
+  return {
+    date: localWallClock.toISOString().slice(0, 10),
+    time: localWallClock.toISOString().slice(11, 16)
+  };
 }
 
 export function isWithinProfessionalSchedule(scheduleJson, date, time, durationMinutes, timeZone) {
