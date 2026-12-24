@@ -19,7 +19,7 @@ export function isWithinProfessionalSchedule(scheduleJson, date, time, durationM
   const slots = schedule[String(dayIndex)];
   if (!Array.isArray(slots)) return false;
   const toMinutes = value => {
-    if (typeof value !== "string" || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(value)) return null;
+    if (typeof value !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
     return Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
   };
   const start = toMinutes(time);
@@ -39,8 +39,8 @@ export function validateScheduleJson(value) {
     /^[0-6]$/.test(day) && Array.isArray(slots) && slots.every(slot =>
       slot && typeof slot === "object" &&
       typeof slot.start === "string" && typeof slot.end === "string" &&
-      /^([01]\\d|2[0-3]):[0-5]\\d$/.test(slot.start) &&
-      /^([01]\\d|2[0-3]):[0-5]\\d$/.test(slot.end) &&
+      /^([01]\d|2[0-3]):[0-5]\d$/.test(slot.start) &&
+      /^([01]\d|2[0-3]):[0-5]\d$/.test(slot.end) &&
       slot.end > slot.start
     )
   );
