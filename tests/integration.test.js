@@ -108,6 +108,18 @@ test("HTTP integration: auth, bookings, conflicts, admin updates and deletion", 
     assert.equal(deleteBooking.status, 200);
     assert.deepEqual(await deleteBooking.json(), { deleted: true });
 
+    const scheduleTestBooking = await call("/api/bookings", "POST", { ...bookingData, time: "12:00" });
+    assert.equal(scheduleTestBooking.status, 201);
+    const scheduleTestId = (await scheduleTestBooking.json()).id;
+    const rescheduleOutsideHours = await call(`/api/admin/bookings/${scheduleTestId}`, "PATCH", { time: "18:00" });
+    assert.equal(rescheduleOutsideHours.status, 409, "admin rescheduling must respect professional hours");
+
+    const deactivateCategory = await call("/api/admin/categories/1", "PATCH", { active: 0 });
+    assert.equal(deactivateCategory.status, 200);
+    const inactiveCategoryBooking = await call("/api/bookings", "POST", { ...bookingData, time: "13:00" });
+    assert.equal(inactiveCategoryBooking.status, 409, "inactive categories must reject new bookings");
+    await call("/api/admin/categories/1", "PATCH", { active: 1 });
+
     const badDate = await call("/api/bookings", "POST", { ...bookingData, date: "2099-02-31" });
     assert.equal(badDate.status, 400, "invalid calendar dates must be rejected");
 
