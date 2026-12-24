@@ -18,6 +18,8 @@ async function load() {
     const activeServices = state.services.filter(x=>x.active);
     $("#booking-service").innerHTML = '<option value="">Selecciona un servicio</option>' + activeServices.map(x=>`<option value="${x.id}">${esc(x.name)} — $${Number(x.price).toFixed(2)}</option>`).join("");
     $("#booking-professional").innerHTML = '<option value="">Selecciona un profesional</option>' + state.professionals.filter(x=>x.active).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");
+    $("#gallery").innerHTML = state.gallery.filter(x=>x.active).map(x=>`<article class="card product-card"><div class="visual">${x.image_url ? `<img src="${esc(x.image_url)}" alt="${esc(x.caption || "Trabajo BLACK BLADE")}" style="width:100%;height:100%;object-fit:cover">` : "BB"}</div><div class="body"><p>${esc(x.caption)}</p></div></article>`).join("") || '<p class="empty">Galería próximamente.</p>';
+    $("#reviews").innerHTML = state.reviews.map(x=>`<article class="card"><span class="number">${"★".repeat(Math.max(0,Math.min(5,Number(x.rating)||0)))}</span><p>“${esc(x.body)}”</p><strong>${esc(x.customer_name)}</strong></article>`).join("") || '<p class="empty">Todavía no hay testimonios publicados.</p>';
     $("#contact-details").innerHTML = [s.address,s.phone,s.email,s.opening_hours].filter(Boolean).map(esc).join("<br>");
   } catch (e) { $("#services").innerHTML = '<p class="empty">No fue posible cargar el sitio. Inténtalo más tarde.</p>'; }
 }
